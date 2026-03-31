@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🌸 온천천 벚꽃 날씨</title>
+    <style>
+        :root {
+            --pink-bg: #FFF5F8;
+            --pink-soft: #FFE4EE;
+            --pink-mid: #FFB7C5;
+            --pink-strong: #FF6B9D;
+            --blue: #4A90D9;
+            --blue-dark: #1565C0;
+            --text: #2A2A2A;
+            --text-mid: #666;
+            --text-light: #AAA;
+            --card: #FFFFFF;
+            --shadow: 0 2px 16px rgba(255, 107, 157, 0.10);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+                         'Noto Sans KR', 'Malgun Gothic', sans-serif;
+            background: var(--pink-bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 40px;
+        }
+
+        /* ── 헤더 ── */
+        .header {
+            background: linear-gradient(160deg, #FFB7C5 0%, #FF6B9D 100%);
+            padding: 48px 20px 28px;
+            text-align: center;
+        }
+        .header-petal {
+            font-size: 36px;
+            display: block;
+            margin-bottom: 6px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+        }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 800;
+            color: white;
+            letter-spacing: -0.3px;
+        }
+        .header .sub {
+            font-size: 13px;
+            color: rgba(255,255,255,0.82);
+            margin-top: 4px;
+        }
+        .header .updated {
+            font-size: 11px;
+            color: rgba(255,255,255,0.60);
+            margin-top: 8px;
+        }
+
+        /* ── 컨테이너 ── */
+        .wrap {
+            padding: 20px 16px 0;
+            max-width: 440px;
+            margin: 0 auto;
+        }
+
+        /* ── 카드 공통 ── */
+        .card {
+            background: var(--card);
+            border-radius: 22px;
+            padding: 20px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow);
+        }
+        .card-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-light);
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        /* ── 로딩 ── */
+        .loading {
+            text-align: center;
+            padding: 30px 0;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+        .spinner {
+            width: 28px; height: 28px;
+            border: 3px solid var(--pink-soft);
+            border-top-color: var(--pink-strong);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── 에러 ── */
+        .error { text-align: center; padding: 20px; color: #E57373; font-size: 13px; line-height: 1.6; }
+
+        /* ── 벚꽃 카드 ── */
+        .blossom-card {
+            background: linear-gradient(135deg, #FFF0F5 0%, #FFE8F2 100%);
+            border: 1.5px solid #FFD6E7;
+        }
+        .blossom-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+        .blossom-icon {
+            font-size: 58px;
+            line-height: 1;
+            filter: drop-shadow(0 3px 8px rgba(255,107,157,0.25));
+        }
+        .blossom-text h2 {
+            font-size: 30px;
+            font-weight: 900;
+            letter-spacing: -1px;
+            color: var(--text);
+        }
+        .blossom-text p {
+            font-size: 13px;
+            color: var(--text-mid);
+            margin-top: 5px;
+            line-height: 1.5;
+        }
+        .progress-wrap { margin-top: 18px; }
+        .progress-stages {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--text-light);
+            margin-bottom: 7px;
+            font-weight: 600;
+        }
+        .progress-track {
+            height: 9px;
+            background: #FFD6E7;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FFB7C5, #FF6B9D);
+            border-radius: 5px;
+            transition: width 1.2s cubic-bezier(.22,1,.36,1);
+        }
+        .accum-note {
+            font-size: 10px;
+            color: var(--text-light);
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        /* ── 알림 배너 ── */
+        .banner {
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .banner.good { background: #F0FFF4; border: 1.5px solid #A8E6C0; }
+        .banner.warn { background: #FFF8E1; border: 1.5px solid #FFD54F; }
+        .banner.rain { background: #EDF4FF; border: 1.5px solid #90C0F5; }
+        .banner-icon { font-size: 24px; }
+        .banner-text .main { font-size: 14px; font-weight: 700; }
+        .banner-text .sub { font-size: 12px; color: var(--text-mid); margin-top: 2px; }
+
+        /* ── 오늘 날씨 ── */
+        .today-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .today-temp {
+            font-size: 60px;
+            font-weight: 200;
+            line-height: 1;
+            letter-spacing: -3px;
+        }
+        .today-temp sup { font-size: 24px; font-weight: 400; letter-spacing: 0; vertical-align: super; }
+        .today-right { text-align: right; }
+        .today-weather-icon { font-size: 36px; }
+        .today-desc { font-size: 16px; font-weight: 700; margin-top: 2px; }
+        .today-rain { font-size: 15px; color: var(--blue); font-weight: 700; margin-top: 6px; }
+        .today-minmax { font-size: 13px; color: var(--text-mid); margin-top: 3px; }
+        .today-feels { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+
+        /* ── 주간 예보 ── */
+        .forecast-row {
+            display: flex;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid #F5F5F5;
+            gap: 8px;
+        }
+        .forecast-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .forecast-row:first-child { padding-top: 0; }
+        .f-day { font-size: 14px; font-weight: 700; min-width: 44px; }
+        .f-day.today-label { color: var(--pink-strong); }
+        .f-icon { font-size: 20px; min-width: 28px; text-align: center; }
+        .f-bar-wrap { flex: 1; }
+        .f-bar {
+            height: 7px;
+            background: #EEF4FF;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .f-bar-fill { height: 100%; border-radius: 4px; }
+        .f-rain {
+            font-size: 13px;
+            font-weight: 700;
+            min-width: 38px;
+            text-align: right;
+        }
+        .f-temps { text-align: right; min-width: 62px; }
+        .t-max { font-size: 15px; font-weight: 800; color: #FF6B35; }
+        .t-min { font-size: 13px; color: var(--blue); margin-left: 6px; }
+
+        /* ── 레이더 지도 ── */
+        .map-card {
+            padding: 20px 0 0;
+            overflow: hidden;
+        }
+        .map-card .card-label { padding: 0 20px; }
+        .map-note { font-size: 11px; color: var(--text-light); padding: 0 20px 12px; }
+        .map-frame {
+            width: 100%;
+            height: 320px;
+            border: none;
+            display: block;
+        }
+
+        /* ── 미세먼지 카드 ── */
+        .dust-row {
+            display: flex;
+            gap: 10px;
+        }
+        .dust-item {
+            flex: 1;
+            border-radius: 14px;
+            padding: 14px;
+            text-align: center;
+        }
+        .dust-item .dust-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 6px;
+        }
+        .dust-item .dust-value {
+            font-size: 26px;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .dust-item .dust-unit {
+            font-size: 10px;
+            color: var(--text-light);
+            margin-top: 2px;
+        }
+        .dust-item .dust-status {
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+        .dust-good    { background: #F0FFF4; }
+        .dust-normal  { background: #FFFDE7; }
+        .dust-bad     { background: #FFF3E0; }
+        .dust-verybad { background: #FDE8E8; }
+
+        /* ── 하단 ── */
+        .footer {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-light);
+            line-height: 1.8;
+            padding: 0 20px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<div class="header">
+    <span class="header-petal">🌸</span>
+    <h1>온천천 벚꽃 날씨</h1>
+    <div class="sub">부산 교대역 · 온천천로</div>
+    <div class="updated" id="updatedAt">날씨 불러오는 중...</div>
+</div>
+
+<div class="wrap">
+
+    <!-- 벚꽃 현황 -->
+    <div class="card blossom-card" id="blossomCard">
+        <div class="loading"><div class="spinner"></div>벚꽃 현황 계산 중...</div>
+    </div>
+
+    <!-- 배너 -->
+    <div id="banner"></div>
+
+    <!-- 오늘 날씨 -->
+    <div class="card" id="todayCard">
+        <div class="loading"><div class="spinner"></div>오늘 날씨 불러오는 중...</div>
+    </div>
+
+    <!-- 미세먼지 -->
+    <div class="card" id="dustCard">
+        <div class="loading"><div class="spinner"></div>미세먼지 불러오는 중...</div>
+    </div>
+
+    <!-- 7일 예보 -->
+    <div class="card" id="forecastCard">
+        <div class="loading"><div class="spinner"></div>주간 예보 불러오는 중...</div>
+    </div>
+
+    <!-- 레이더 지도 -->
+    <div class="card map-card">
+        <div class="card-label">🌧 비구름 레이더 &nbsp;·&nbsp; 실시간</div>
+        <div class="map-note">지도를 움직여 비구름 이동 방향을 확인하세요</div>
+        <iframe
+            class="map-frame"
+            src="https://embed.windy.com/embed2.html?lat=35.188&lon=129.075&detailLat=35.188&detailLon=129.075&width=650&height=450&zoom=9&level=surface&overlay=rain&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=default&metricTemp=%C2%B0C&rainarange=-1"
+            allowfullscreen>
+        </iframe>
+    </div>
+
+    <div class="footer">
+        날씨·공기질 Open-Meteo · 레이더 Windy<br>
+        온천천교대역 기준 (35.19°N, 129.08°E)
+    </div>
+
+</div>
+
+<script>
+/* ── 설정 ──────────────────────────────── */
+const LAT = 35.1884;
+const LON = 129.0757;
+const TZ  = 'Asia/Seoul';
+
+/* ── WMO 날씨 코드 → 아이콘/설명 ────────── */
+function wxInfo(code) {
+    if (code === 0)            return { icon: '☀️',  desc: '맑음' };
+    if (code <= 2)             return { icon: '🌤',  desc: '구름 조금' };
+    if (code === 3)            return { icon: '☁️',  desc: '흐림' };
+    if (code >= 45 && code <= 49) return { icon: '🌫', desc: '안개' };
+    if (code >= 51 && code <= 59) return { icon: '🌦', desc: '이슬비' };
+    if (code >= 61 && code <= 67) return { icon: '🌧', desc: '비' };
+    if (code >= 71 && code <= 77) return { icon: '🌨', desc: '눈' };
+    if (code >= 80 && code <= 82) return { icon: '🌧', desc: '소나기' };
+    if (code >= 95)            return { icon: '⛈',  desc: '천둥번개' };
+    return { icon: '🌡', desc: '불명' };
+}
+
+/* ── 요일 ───────────────────────────────── */
+function dayLabel(dateStr, i) {
+    if (i === 0) return '오늘';
+    if (i === 1) return '내일';
+    const d = new Date(dateStr);
+    return ['일','월','화','수','목','금','토'][d.getDay()] + '요일';
+}
+
+/* ── 강수확률 → 색상 ────────────────────── */
+function rainColor(pct) {
+    if (pct >= 70) return '#1565C0';
+    if (pct >= 40) return '#4A90D9';
+    return '#9EC5F0';
+}
+
+/* ── 벚꽃 계산 ──────────────────────────── */
+async function calcBlossom() {
+    const now  = new Date();
+    const year = now.getFullYear();
+    const start = `${year}-02-01`;
+
+    // Archive API는 최신 데이터가 3~5일 딜레이 → 5일 전까지만 요청
+    const endDate = new Date(now);
+    endDate.setDate(endDate.getDate() - 5);
+    const end = endDate.toISOString().split('T')[0];
+
+    // 과거 누적 기온 (archive) + 최근 5일 예보 (forecast) 합산
+    const archiveUrl = `https://archive-api.open-meteo.com/v1/archive` +
+        `?latitude=${LAT}&longitude=${LON}` +
+        `&start_date=${start}&end_date=${end}` +
+        `&daily=temperature_2m_max&timezone=${TZ}`;
+
+    const recentUrl = `https://api.open-meteo.com/v1/forecast` +
+        `?latitude=${LAT}&longitude=${LON}` +
+        `&daily=temperature_2m_max` +
+        `&timezone=${TZ}&past_days=5&forecast_days=1`;
+
+    const [r1, r2] = await Promise.all([fetch(archiveUrl), fetch(recentUrl)]);
+    if (!r1.ok || !r2.ok) throw new Error('기온 데이터 수신 실패');
+    const [d1, d2] = await Promise.all([r1.json(), r2.json()]);
+
+    const allTemps = [
+        ...(d1.daily?.temperature_2m_max || []),
+        ...(d2.daily?.temperature_2m_max || [])
+    ];
+    const d = { daily: { temperature_2m_max: allTemps } };
+
+    let acc = 0;
+    for (const t of d.daily.temperature_2m_max || []) {
+        if (t !== null && t > 5) acc += (t - 5);
+    }
+
+    /* 부산 왕벚나무 기준 누적온도 단계 */
+    let status, emoji, desc, pct;
+    if (acc < 120) {
+        status = '개화 전'; emoji = '🌿';
+        desc   = '아직 꽃망울이 맺히기 전이에요';
+        pct    = (acc / 120) * 15;
+    } else if (acc < 280) {
+        status = '개화 중'; emoji = '🌸';
+        desc   = '벚꽃이 피기 시작했어요!\n산책하기 딱 좋아요 🚶';
+        pct    = 15 + ((acc - 120) / 160) * 35;
+    } else if (acc < 460) {
+        status = '절정 🎉'; emoji = '🌸';
+        desc   = '지금이 가장 아름다운 시기예요!\n손님들이 많이 오실 거예요';
+        pct    = 50 + ((acc - 280) / 180) * 40;
+    } else {
+        status = '낙화'; emoji = '🍃';
+        desc   = '꽃잎이 지고 있어요\n초록 새잎이 채워지는 중';
+        pct    = 90 + Math.min(10, ((acc - 460) / 100) * 10);
+    }
+
+    return { status, emoji, desc, pct: Math.min(100, pct), acc: Math.round(acc) };
+}
+
+/* ── 날씨 예보 가져오기 ─────────────────── */
+async function getWeather() {
+    const url = `https://api.open-meteo.com/v1/forecast` +
+        `?latitude=${LAT}&longitude=${LON}` +
+        `&daily=temperature_2m_max,temperature_2m_min,` +
+        `precipitation_probability_max,weathercode` +
+        `&current_weather=true` +
+        `&timezone=${TZ}&forecast_days=7`;
+
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('날씨 데이터 수신 실패');
+    return r.json();
+}
+
+/* ── 렌더: 벚꽃 ────────────────────────── */
+function renderBlossom(b, daily) {
+    const max = Math.round(daily.temperature_2m_max[0]);
+    const min = Math.round(daily.temperature_2m_min[0]);
+    document.getElementById('blossomCard').innerHTML = `
+        <div class="card-label">🌸 벚꽃 현황 · 온천천로</div>
+        <div class="blossom-row">
+            <div class="blossom-icon">${b.emoji}</div>
+            <div class="blossom-text">
+                <h2>${b.status}</h2>
+                <p>${b.desc.replace('\n','<br>')}</p>
+            </div>
+        </div>
+        <div class="progress-wrap">
+            <div class="progress-stages">
+                <span>개화 전</span><span>개화 중</span><span>절정</span><span>낙화</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" style="width:${b.pct}%"></div>
+            </div>
+            <div class="accum-note">오늘 최고 ${max}° / 최저 ${min}°</div>
+        </div>
+    `;
+}
+
+/* ── 렌더: 배너 ────────────────────────── */
+function renderBanner(daily) {
+    const el = document.getElementById('banner');
+    let rainDay = null;
+    for (let i = 0; i < 3; i++) {
+        if (daily.precipitation_probability_max[i] >= 50) {
+            rainDay = { label: dayLabel(daily.time[i], i), pct: daily.precipitation_probability_max[i] };
+            break;
+        }
+    }
+    if (rainDay) {
+        const cls = rainDay.pct >= 70 ? 'rain' : 'warn';
+        const icon = rainDay.pct >= 70 ? '🌧' : '🌦';
+        el.innerHTML = `
+            <div class="banner ${cls}">
+                <div class="banner-icon">${icon}</div>
+                <div class="banner-text">
+                    <div class="main">${rainDay.label} 비 소식이 있어요 (${rainDay.pct}%)</div>
+                    <div class="sub">야외 테이블 우산·덮개 미리 준비해 두세요</div>
+                </div>
+            </div>`;
+    } else {
+        el.innerHTML = `
+            <div class="banner good">
+                <div class="banner-icon">🌤</div>
+                <div class="banner-text">
+                    <div class="main">앞으로 3일간 맑은 날씨예요!</div>
+                    <div class="sub">야외 영업하기 딱 좋아요 ☕</div>
+                </div>
+            </div>`;
+    }
+}
+
+/* ── 렌더: 오늘 날씨 ────────────────────── */
+function renderToday(wx) {
+    const cur  = wx.current_weather;
+    const info = wxInfo(cur.weathercode);
+    const rain = wx.daily.precipitation_probability_max[0];
+    const max  = Math.round(wx.daily.temperature_2m_max[0]);
+    const min  = Math.round(wx.daily.temperature_2m_min[0]);
+
+    document.getElementById('todayCard').innerHTML = `
+        <div class="card-label">지금 날씨</div>
+        <div class="today-row">
+            <div class="today-temp">${Math.round(cur.temperature)}<sup>°</sup></div>
+            <div class="today-right">
+                <div class="today-weather-icon">${info.icon}</div>
+                <div class="today-desc">${info.desc}</div>
+                <div class="today-rain">☂ 강수확률 ${rain}%</div>
+                <div class="today-minmax">최고 ${max}° / 최저 ${min}°</div>
+            </div>
+        </div>
+    `;
+}
+
+/* ── 렌더: 주간 예보 ────────────────────── */
+function renderForecast(wx) {
+    const { time, temperature_2m_max, temperature_2m_min,
+            precipitation_probability_max, weathercode } = wx.daily;
+
+    const rows = time.map((t, i) => {
+        const info = wxInfo(weathercode[i]);
+        const rain = precipitation_probability_max[i];
+        const rc   = rainColor(rain);
+        const isToday = i === 0;
+        return `
+            <div class="forecast-row">
+                <div class="f-day${isToday ? ' today-label' : ''}">${dayLabel(t, i)}</div>
+                <div class="f-icon">${info.icon}</div>
+                <div class="f-bar-wrap">
+                    <div class="f-bar">
+                        <div class="f-bar-fill" style="width:${rain}%;background:${rc}"></div>
+                    </div>
+                </div>
+                <div class="f-rain" style="color:${rc}">${rain}%</div>
+                <div class="f-temps">
+                    <span class="t-max">${Math.round(temperature_2m_max[i])}°</span>
+                    <span class="t-min">${Math.round(temperature_2m_min[i])}°</span>
+                </div>
+            </div>`;
+    }).join('');
+
+    document.getElementById('forecastCard').innerHTML = `
+        <div class="card-label">📅 7일 예보</div>
+        ${rows}
+    `;
+}
+
+/* ── 업데이트 시각 ──────────────────────── */
+function setUpdated() {
+    const n = new Date();
+    const pad = v => String(v).padStart(2,'0');
+    document.getElementById('updatedAt').textContent =
+        `${n.getMonth()+1}월 ${n.getDate()}일 ${pad(n.getHours())}:${pad(n.getMinutes())} 업데이트`;
+}
+
+/* ── 미세먼지 데이터 ────────────────────── */
+async function getDust() {
+    const url = `https://air-quality-api.open-meteo.com/v1/air-quality` +
+        `?latitude=${LAT}&longitude=${LON}` +
+        `&hourly=pm10,pm2_5&timezone=${TZ}&forecast_days=1`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('미세먼지 데이터 수신 실패');
+    const d = await r.json();
+
+    // 현재 시각에 가장 가까운 인덱스
+    const now = new Date();
+    const hour = now.getHours();
+    const pm10  = Math.round(d.hourly.pm10[hour]  ?? d.hourly.pm10.find(v => v !== null) ?? 0);
+    const pm25  = Math.round(d.hourly.pm2_5[hour] ?? d.hourly.pm2_5.find(v => v !== null) ?? 0);
+    return { pm10, pm25 };
+}
+
+function dustGrade(pm10, pm25) {
+    // 환경부 기준
+    const g10 = pm10 <= 30 ? 0 : pm10 <= 80 ? 1 : pm10 <= 150 ? 2 : 3;
+    const g25 = pm25 <= 15 ? 0 : pm25 <= 35 ? 1 : pm25 <= 75 ? 2 : 3;
+    return Math.max(g10, g25); // 더 나쁜 등급 기준
+}
+
+function dustInfo(grade) {
+    return [
+        { label: '좋음',    cls: 'dust-good',    color: '#2E7D32', icon: '😊' },
+        { label: '보통',    cls: 'dust-normal',  color: '#F9A825', icon: '🙂' },
+        { label: '나쁨',    cls: 'dust-bad',     color: '#E65100', icon: '😷' },
+        { label: '매우나쁨', cls: 'dust-verybad', color: '#B71C1C', icon: '🚫' },
+    ][grade];
+}
+
+function renderDust(dust) {
+    const grade = dustGrade(dust.pm10, dust.pm25);
+    const info  = dustInfo(grade);
+    const g10   = dustInfo(dustGrade(dust.pm10, 0));
+    const g25   = dustInfo(dustGrade(0, dust.pm25));
+
+    document.getElementById('dustCard').innerHTML = `
+        <div class="card-label">💨 미세먼지 · 현재</div>
+        <div class="dust-row">
+            <div class="dust-item ${g10.cls}">
+                <div class="dust-label">미세먼지 PM10</div>
+                <div class="dust-value" style="color:${g10.color}">${dust.pm10}</div>
+                <div class="dust-unit">㎍/㎥</div>
+                <div class="dust-status" style="color:${g10.color}">${g10.icon} ${g10.label}</div>
+            </div>
+            <div class="dust-item ${g25.cls}">
+                <div class="dust-label">초미세먼지 PM2.5</div>
+                <div class="dust-value" style="color:${g25.color}">${dust.pm25}</div>
+                <div class="dust-unit">㎍/㎥</div>
+                <div class="dust-status" style="color:${g25.color}">${g25.icon} ${g25.label}</div>
+            </div>
+        </div>
+    `;
+}
+
+/* ── 실행 ───────────────────────────────── */
+async function init() {
+    try {
+        const [blossom, weather, dust] = await Promise.all([calcBlossom(), getWeather(), getDust()]);
+        renderBlossom(blossom, weather.daily);
+        renderBanner(weather.daily);
+        renderToday(weather);
+        renderDust(dust);
+        renderForecast(weather);
+        setUpdated();
+    } catch (err) {
+        console.error(err);
+        ['blossomCard','todayCard','dustCard','forecastCard'].forEach(id => {
+            document.getElementById(id).innerHTML =
+                `<div class="error">⚠️ 데이터를 불러오지 못했어요<br><small style="color:#bbb">${err.message}</small></div>`;
+        });
+        document.getElementById('updatedAt').textContent = '데이터 불러오기 실패';
+    }
+}
+
+init();
+</script>
+</body>
+</html>
